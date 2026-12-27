@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾星 · 本地复核</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#303b4a;--muted:#acbaca;--accent:#ffd390;--pos:50%}
+body{margin:auto;padding:24px clamp(14px,4vw,60px) 64px;max-width:1480px;background:#0c1017;color:#eff4fa;font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;overflow-wrap:anywhere}
+header,nav,.row,.legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:14px}header strong{letter-spacing:.22em}
+h1{font-size:clamp(21px,3vw,29px);font-weight:550;margin:16px 0}
+h2,summary{font-size:16px;font-weight:600;margin:10px 0}section{margin-top:25px}
+small,.hint,output,.legend{font-size:14px;color:var(--muted)}output{font-variant-numeric:tabular-nums}
+#sample,#notice,.issue,mark{color:var(--accent);background:none;white-space:pre-wrap}
+button,select{font:inherit;background:#17202c;border:1px solid #425167;color:inherit;border-radius:7px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#e3ebf6;color:#141820}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
+.legend{margin:14px 0 6px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#stage{position:relative;isolation:isolate;background:#070a0e;align-items:center;overflow:hidden;border-radius:6px}
+figure{margin:0;text-align:center;min-width:0}img{display:block;max-width:100%;max-height:63vh;margin:auto}
+#stage img{user-select:none;-webkit-user-drag:none}
+#stage.wipe{display:block;width:fit-content;max-width:100%;margin:auto;touch-action:pan-y;cursor:ew-resize}
+.wipe #left{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--pos)) 0 0);z-index:1}
+.wipe #left img{width:100%;height:100%}
+.wipe:after{content:"";position:absolute;z-index:2;top:0;bottom:0;left:var(--pos);width:2px;background:#fff;pointer-events:none}
+.issue{padding:20px 6px}.issue:empty{display:none}#slider{width:100%;margin:12px 0;accent-color:var(--accent)}
+#cropPair{background:#06090d;padding:8px 0;border-radius:6px}
+canvas{display:block;margin:auto}#evidence{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#evidence section{min-width:0;border-top:1px solid var(--line);padding-top:6px}
+#coverage img{max-height:330px}p{margin:6px 0;white-space:pre-wrap}
+details{margin-top:20px;border-top:1px solid var(--line)}summary{cursor:pointer}
+[hidden]{display:none!important}@media(max-width:680px){#evidence{display:block}body{padding-top:14px}nav{gap:8px}}
+</style></head>
+<body>
+<header><strong>拾星　/　本地复核</strong><small id="sample"></small></header>
+<div class="row"><h1 id="title"></h1><nav aria-label="对照方式">
+<label>参照　<select id="source"><option value="original">原片</option><option value="previous">上版</option></select></label>
+<button id="wipe">卷帘</button><button id="side">并排</button></nav></div>
+<div class="legend"><span id="leftName"></span><span>当前版</span></div>
+<div id="stage" class="pair"><figure id="left"></figure><figure id="right"></figure></div>
+<input id="slider" type="range" min="0" max="100" value="50" aria-label="卷帘位置">
+<div id="notice" role="status"></div>
+<section id="detail" hidden>
+<div class="row"><h2>同位置 · 100% 裁切</h2><output id="coords"></output></div>
+<nav id="spots" style="justify-content:flex-start;margin:10px 0"></nav>
+<div id="cropPair" class="pair"><figure><canvas id="c1"></canvas></figure><figure><canvas id="c2"></canvas></figure></div>
+<p class="hint">轻点画面选位置，拖动卷帘或双指横滑。每个图像像素对应一个设备像素，边缘自动收进画幅。</p>
+</section>
+<div id="evidence"><section><h2>质检　<mark id="status"></mark></h2><div id="checks"></div></section>
+<section><h2>有效覆盖</h2><figure id="coverage"></figure></section></div>
+<section id="support" hidden><h2>天地边界与接缝</h2>
+<div class="pair"><figure id="mask"></figure><figure id="seam"></figure></div>
+<p class="hint">左图白色为天空，黑色为参考地景，灰色为过渡区。右图为接缝检查裁切，样本不足时显示地平线中部。</p></section>
+<details><summary>帧列表与选片依据</summary><div id="frames"></div></details>
+<details open><summary>配方摘要</summary><p id="recipe"></p></details>
+<script>
+"use strict";
+const report = /*REPORT*/;
+const el = id => document.getElementById(id);
+const put = (id,text) => el(id).textContent = text;
+const note = (id,text,cls="") => {
+  const p = document.createElement("p");
+  p.className = cls;
+  p.textContent = text;
+  el(id).append(p);
+};
+const labels = {original:"原片",previous:"上版",current:"当前版",coverage:"覆盖图",mask:"天空权重",seam:"接缝裁切"};
+const statusNames = {pass:"通过",warn:"需复核",fail:"未通过",unknown:"未知"};
+put("title",report.title || "版本对照");
+put("sample",report.synthetic ? "本地合成样例 · 无实拍及算法结果" : "离线查看");
+put("recipe",report.recipe || "未提供配方摘要");
+put("status",statusNames[report.qc?.status] || "未知");
+for (const item of report.qc?.checks || []) {
+  const value = item.value == null ? "未测" : Number(item.value.toFixed(4))+" "+item.unit;
+  note("checks",[item.name,statusNames[item.status] || "未知",value,"样本 "+item.sample_count].join(" · "));
+  note("checks",[item.reason,item.suggested_fix].filter(Boolean).join("　"),"hint");
+}
+if (!report.qc?.checks?.length) note("checks","未提供质检明细，无法核实。","hint");
+for (const reason of report.unavailable || []) note("checks",reason,"issue");
+for (const frame of report.frames || []) note("frames",frame);
+if (!report.frames?.length) note("frames","未提供帧列表。","hint");
+const stage = el("stage"), source = el("source"), slider = el("slider");
+let aligned = false, preferWipe = report.view !== "side_by_side", point = [.5,.5], drag = null;
+function load(id,key) {
+  const target = el(id), asset = report.assets[key];
+  target.replaceChildren();
+  if (!asset.src) return note(id,labels[key]+" · "+asset.reason,"issue");
+  const img = new Image();
+  img.alt = labels[key];
+  img.draggable = false;
+  img.onload = refresh;
+  img.onerror = () => {
+    if (img.parentNode !== target) return;
+    img.remove();
+    note(id,labels[key]+" · 文件已移动、不可读或格式不支持","issue");
+    refresh();
+  };
+  target.append(img);
+  img.src = asset.src;
+}
+let position = 50;
+function move(percent) {
+  position = Math.min(100,Math.max(0,percent));
+  slider.value = String(Math.round(position));
+  stage.style.setProperty("--pos", slider.value+"%");
+}
+function refresh() {
+  const a = el("left").querySelector("img"), b = el("right").querySelector("img");
+  const ready = a?.naturalWidth && b?.naturalWidth;
+  aligned = !!ready && report.geometry[source.value] &&
+            a.naturalWidth === b.naturalWidth && a.naturalHeight === b.naturalHeight;
+  const wipe = aligned && preferWipe;
+  stage.classList.toggle("wipe",wipe);
+  el("wipe").disabled = !aligned;
+  el("wipe").setAttribute("aria-pressed",String(wipe));
+  el("side").setAttribute("aria-pressed",String(!wipe));
+  slider.hidden = !wipe;
+  el("detail").hidden = !aligned;
+  put("notice",aligned ? "" : !ready ? "缺图或正在加载，暂停卷帘与同位置裁切。" :
+      "几何未确认匹配或像素尺寸不一致，仅支持并排查看。");
+  if (!aligned) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.min(a.naturalWidth, Math.floor(el("c1").parentNode.clientWidth*dpr));
+  const h = Math.min(a.naturalHeight,Math.round(168*dpr));
+  const start = (n,length,f) => Math.max(0,Math.min(n-length,Math.round(f*(n-1)-length/2)));
+  const x = start(a.naturalWidth,w,point[0]), y = start(a.naturalHeight,h,point[1]);
+  for (const [canvas,img] of [[el("c1"),a],[el("c2"),b]]) {
+    canvas.width = w; canvas.height = h;
+    canvas.style.width = (w/dpr)+"px"; canvas.style.height = (h/dpr)+"px";
+    canvas.getContext("2d").drawImage(img,x,y,w,h,0,0,w,h);
+  }
+  put("coords","左上 ("+x+", "+y+")　"+w+" × "+h+" px　"+dpr+"×");
+}
+function change() {
+  put("leftName",labels[source.value]);
+  load("left",source.value);
+  refresh();
+}
+source.value = !report.assets.original.src && report.assets.previous.src ? "previous" : "original";
+source.onchange = change;
+el("wipe").onclick = () => { preferWipe = true; refresh(); };
+el("side").onclick = () => { preferWipe = false; refresh(); };
+slider.oninput = () => move(+slider.value);
+stage.onpointerdown = e => {
+  if (!aligned || !e.isPrimary || e.button !== 0 || e.target.tagName !== "IMG") return;
+  const rect = e.target.getBoundingClientRect();
+  drag = {id:e.pointerId, x:e.clientX, y:e.clientY, rect, moved:false};
+  // Only a live OS pointer can be captured. WebKit rejects stale pointer IDs.
+  if (e.isTrusted && stage.setPointerCapture) {
+    try { stage.setPointerCapture(e.pointerId); }
+    catch (err) { if (err.name !== "NotFoundError") throw err; }
+  }
+};
+stage.onpointermove = e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  if (Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>3) drag.moved = true;
+  if (drag.moved && !slider.hidden) move(100*(e.clientX-drag.rect.left)/drag.rect.width);
+};
+stage.onpointerup = e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const {rect,moved} = drag;
+  drag = null;
+  if (moved) return;
+  point = [(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];
+  refresh();
+};
+stage.onpointercancel = () => { drag = null; };
+stage.addEventListener("wheel", e => {
+  if (slider.hidden || e.ctrlKey || Math.abs(e.deltaX)<=Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  move(position + 100*e.deltaX/stage.clientWidth);
+},{passive:false});
+window.addEventListener("resize",refresh);
+if (report.assets.mask.src) {
+  el("support").hidden = false;
+  load("mask","mask"); load("seam","seam");
+}
+const spotNames = {"star.png":"亮星","center.png":"画面中心","horizon.png":"接缝检查区","weakest.png":"低覆盖区","dark.png":"暗天"};
+for (const spot of report.spots || []) {
+  const button=document.createElement("button");
+  button.textContent=spotNames[spot.file] || "查看裁切";
+  button.onclick=()=>{
+    const img=el("right").querySelector("img");
+    if (!aligned || !img) return;
+    point=[(spot.x+spot.width/2)/(img.naturalWidth-1),(spot.y+spot.height/2)/(img.naturalHeight-1)];
+    refresh();
+  };
+  el("spots").append(button);
+}
+load("right","current"); load("coverage","coverage"); change();
+</script></body></html>

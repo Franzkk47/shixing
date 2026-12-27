@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}(?![\\s\\S])",
+      "maxLength": 128
+    },
+    "retryable": {
+      "type": "boolean"
+    },
+    "suggested_fix": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "code",
+    "retryable",
+    "suggested_fix"
+  ]
+}

@@ -1,0 +1,319 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "engine": {
+      "const": "scan-1.1"
+    },
+    "manifest_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}(?![\\s\\S])",
+      "maxLength": 128
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "frame_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}(?![\\s\\S])",
+            "maxLength": 128
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "orientation": {
+                    "type": "string",
+                    "enum": [
+                      "1",
+                      "2",
+                      "3",
+                      "4",
+                      "5",
+                      "6",
+                      "7",
+                      "8"
+                    ]
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "exposure": {
+                    "type": "number"
+                  },
+                  "aperture": {
+                    "type": "number"
+                  },
+                  "iso": {
+                    "type": "number"
+                  },
+                  "focal": {
+                    "type": "number"
+                  },
+                  "timestamp": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "model",
+                  "orientation",
+                  "width",
+                  "height",
+                  "exposure",
+                  "aperture",
+                  "iso",
+                  "focal",
+                  "timestamp"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "time_status": {
+            "type": "string",
+            "enum": [
+              "exif",
+              "tie",
+              "unknown"
+            ]
+          },
+          "neighbor_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}(?![\\s\\S])",
+              "maxLength": 128
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0,
+            "uniqueItems": false
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "row": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "relative_change": {
+                    "type": "number"
+                  },
+                  "affected_tiles": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "row",
+                  "column",
+                  "relative_change",
+                  "affected_tiles"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pair": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dx": {
+                    "type": "number"
+                  },
+                  "dy": {
+                    "type": "number"
+                  },
+                  "response": {
+                    "type": "number"
+                  },
+                  "gap_seconds": {
+                    "type": "number"
+                  },
+                  "boundary": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "dx",
+                  "dy",
+                  "response",
+                  "gap_seconds",
+                  "boundary"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "frame_id",
+          "digest",
+          "meta",
+          "time_status",
+          "neighbor_ids",
+          "flags",
+          "evidence",
+          "pair",
+          "decision"
+        ]
+      },
+      "minItems": 0,
+      "uniqueItems": false
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}(?![\\s\\S])",
+            "maxLength": 128
+          },
+          "frame_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}(?![\\s\\S])",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommended_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0,
+            "uniqueItems": false
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0,
+            "uniqueItems": false
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}(?![\\s\\S])",
+              "maxLength": 128
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "reference_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}(?![\\s\\S])",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "group_id",
+          "frame_count",
+          "plan_id",
+          "recommended_count",
+          "flags",
+          "reasons",
+          "members",
+          "reference_id"
+        ]
+      },
+      "minItems": 0,
+      "uniqueItems": false
+    },
+    "duplicates": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "engine",
+    "manifest_id",
+    "frames",
+    "groups",
+    "duplicates"
+  ]
+}

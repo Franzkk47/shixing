@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shixing": {
+      "command": "D:/path/to/shixing/.venv/Scripts/python.exe",
+      "args": ["-I", "-B", "-X", "utf8", "-m", "shixing.adapters.cli", "D:/path/to/Shixing/first/night.json", "serve"]
+    }
+  }
+}

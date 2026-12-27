@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾星 · 审片灯箱</title><link rel="stylesheet" href="/style.css"><script defer src="/main.js"></script></head>
+<body>
+<header><b><span>✦</span> 拾星</b><small id="project"></small>
+<nav><button id="browse">成片</button><button id="pick">选片</button><button id="paint">天地边界</button></nav>
+<small id="disk"></small></header>
+<div id="status"><span id="connection"></span><span id="message">正在连接本机项目…</span><div id="tasks"></div></div>
+<main>
+<section id="sheet" hidden><div class="heading"><strong>按构图选片</strong><span>单帧亮度缩略图仅供辨认。勾选后请确认，再回到对话出图。</span></div>
+<p id="estimate"></p>
+<div id="groups"></div></section>
+<section id="viewer">
+<div class="bar" id="review">
+<select id="compare"><option value="single">只看成片</option><option value="original">原片 / 成片</option><option value="previous">上版 / 成片</option><option id="pair" value="pair" disabled hidden>指定版本对比</option></select>
+<label id="split" hidden>卷帘 <input type="range" id="wipe" min="0" max="100" value="50"></label>
+<div id="spots"></div><button id="like">☆ 标为偏好</button>
+</div>
+<div id="drawing" hidden>
+<div class="bar"><button data-mode="line">画地平线</button><button data-mode="land">涂地景</button><button data-mode="erase">橡皮擦</button><button data-mode="move">移动</button>
+<label>笔径 <input id="size" type="range" min="3" max="420" value="90"></label><label>叠加 <input id="opacity" type="range" min="0" max="90" value="44"></label>
+<button id="undo">撤销</button><button id="reset">重置</button><button id="save" class="primary">确认蒙版</button><button id="sky">确认纯天空</button></div>
+<p id="hint"></p></div>
+<div id="stage"><canvas id="photo"></canvas><span id="empty"></span><span id="tag" hidden></span></div>
+<div class="bar"><span id="caption"></span><span id="zoom"></span><button id="fit">适应窗口</button><button id="actual">100%</button></div>
+<div id="versions"></div>
+</section></main><footer id="note" role="status"></footer>
+</body></html>
