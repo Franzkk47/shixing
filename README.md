@@ -76,3 +76,8 @@ project="$HOME/Shixing/first/night.json"
 安装计算依赖后，用项目虚拟环境的 Python 运行 `python -m pip install pytest` 和 `python -m pytest -q`。完整的灯箱控件测试需要 Node.js。可查看[八项 MCP 工具声明](docs/tools.v0.1.json)和[实拍验证记录](docs/validation.md)。
 
 欢迎反馈不同星野场景下的选组、边界或调色问题。请注明系统、相机、拍摄张数、预期结果和实际表现，分享日志前先去除个人路径和会话信息。
+
+## 本地 AI 客户端集成
+
+- [integrations/workbuddy/](integrations/workbuddy/)：WorkBuddy 轻量技能包源码、桥接脚本与一键打包脚本。
+- [integrations/dsh-plugin-shixing/](integrations/dsh-plugin-shixing/)：DeepSeek Harness（DSH）Cordis 插件，零编译 ESM，暴露 10 个拾星工具。

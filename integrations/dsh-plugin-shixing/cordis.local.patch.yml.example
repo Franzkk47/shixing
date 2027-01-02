@@ -1,0 +1,11 @@
+# 本地开发快速挂载模板：
+# 将下方 name 替换为本机绝对路径后，运行：
+#   dsh web --patch /absolute/path/to/cordis.local.patch.yml
+# 或将 insert 块合并到 $DSH_HOME/profiles/desktop/cordis.patch.yml
+- insert:
+    - id: shixing
+      name: "D:/path/to/shixing/integrations/dsh-plugin-shixing/lib/index.js"
+      config:
+        pythonPath: "D:/path/to/shixing/.venv/Scripts/python.exe"
+        projectPath: ""
+        timeoutMs: 300000

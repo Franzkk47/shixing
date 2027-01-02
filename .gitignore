@@ -14,3 +14,8 @@ local/
 *.ARW
 binding.json
 *.mcp.json
+
+# Local integration artifacts
+integrations/workbuddy/dist/
+integrations/dsh-plugin-shixing/cordis.local.patch.yml
+integrations/dsh-plugin-shixing/node_modules/

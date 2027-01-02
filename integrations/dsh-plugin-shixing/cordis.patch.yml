@@ -1,0 +1,7 @@
+- insert:
+    - id: shixing
+      name: dsh-plugin-shixing
+      config:
+        pythonPath: ""
+        projectPath: ""
+        timeoutMs: 300000
